@@ -655,13 +655,6 @@ main,
 	color: var(--ink-soft);
 }
 
-.notice.sample {
-	margin-top: 0.85rem;
-	border-left-color: var(--danger);
-	background: var(--danger-bg);
-	color: var(--danger);
-}
-
 /* Forms */
 form {
 	display: grid;

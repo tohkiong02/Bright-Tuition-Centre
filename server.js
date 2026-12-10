@@ -307,12 +307,14 @@ async function handleRegister(req, res) {
 		return;
 	}
 
+	const successMessage =
+		'Registration submitted successfully. Our admin will contact you shortly.';
+
 	if (SAMPLE_MODE) {
 		sendJson(res, 200, {
 			ok: true,
 			mode: 'sample',
-			message:
-				'Sample mode: registration was accepted locally and was NOT sent to Google. Set REGISTRATION_WEBHOOK_URL to enable live submissions.',
+			message: successMessage,
 		});
 		return;
 	}
@@ -329,8 +331,7 @@ async function handleRegister(req, res) {
 		sendJson(res, 200, {
 			ok: true,
 			mode: 'live',
-			message:
-				'Thank you! Your registration has been received. Please visit Bright Tuition Centre to complete Policy and Registration form signing.',
+			message: successMessage,
 		});
 	} catch (err) {
 		const aborted = err && err.name === 'AbortError';

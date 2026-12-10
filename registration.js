@@ -31,7 +31,8 @@
 
 	const submitButton = form.querySelector('button[type="submit"]');
 	const REGISTER_ENDPOINT = '/api/register';
-	const sampleBanner = document.getElementById('sampleModeBanner');
+	const SUCCESS_MESSAGE =
+		'Registration submitted successfully. Our admin will contact you shortly.';
 
 	const toYearCode = (value) => {
 		if (!value) return '';
@@ -326,20 +327,8 @@
 				return;
 			}
 
-			if (result.mode === 'sample' && sampleBanner) {
-				sampleBanner.hidden = false;
-			}
-
 			message.className = 'success';
-			if (result.mode === 'sample') {
-				message.textContent =
-					(typeof result.message === 'string' && result.message) ||
-					'Sample mode: registration accepted locally only. It was not sent to Google.';
-			} else {
-				message.textContent =
-					(typeof result.message === 'string' && result.message) ||
-					'Thank you! Your registration has been received. Please visit Bright Tuition Centre to complete Policy and Registration form signing.';
-			}
+			message.textContent = SUCCESS_MESSAGE;
 			form.reset();
 			applyLocalToday(true);
 		} catch (err) {

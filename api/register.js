@@ -4,7 +4,7 @@
  * Vercel Serverless Function for POST /api/register.
  * Proxies registration JSON to process.env.REGISTRATION_WEBHOOK_URL (Google Apps Script).
  * Set REGISTRATION_WEBHOOK_URL in the Vercel project Environment Variables for live submits.
- * When unset, returns a clear sample/mock success (nothing is sent to Google).
+ * When unset, accepts locally without calling Google (same user-facing success message).
  */
 
 const WEBHOOK_URL = (process.env.REGISTRATION_WEBHOOK_URL || '').trim();
@@ -211,12 +211,14 @@ module.exports = async function handler(req, res) {
 		return;
 	}
 
+	const successMessage =
+		'Registration submitted successfully. Our admin will contact you shortly.';
+
 	if (SAMPLE_MODE) {
 		res.status(200).json({
 			ok: true,
 			mode: 'sample',
-			message:
-				'Sample mode: registration was accepted locally and was NOT sent to Google. Set REGISTRATION_WEBHOOK_URL to enable live submissions.',
+			message: successMessage,
 		});
 		return;
 	}
@@ -233,8 +235,7 @@ module.exports = async function handler(req, res) {
 		res.status(200).json({
 			ok: true,
 			mode: 'live',
-			message:
-				'Thank you! Your registration has been received. Please visit Bright Tuition Centre to complete Policy and Registration form signing.',
+			message: successMessage,
 		});
 	} catch (err) {
 		const aborted = err && err.name === 'AbortError';
