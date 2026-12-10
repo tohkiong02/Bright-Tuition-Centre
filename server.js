@@ -233,10 +233,23 @@ function sameSiteOk(req) {
 	return false;
 }
 
+function webhookBodyLooksDenied(text) {
+	const lower = String(text || '').toLowerCase();
+	if (!lower) return false;
+	if (lower.includes('access denied') || lower.includes('you need access')) return true;
+	if (lower.includes('<!doctype html') && (lower.includes('accounts.google') || lower.includes('sign in'))) {
+		return true;
+	}
+	return false;
+}
+
 async function proxyToWebhook(payload) {
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), 15000);
 	try {
+		// Historical Apps Script contract from registration.html: text/plain + JSON string.
+		// Field names: name, address, contact, email, dob, ic, classYear, year, school,
+		// subjects, parentName, parentContact, declarationDate.
 		const response = await fetch(WEBHOOK_URL, {
 			method: 'POST',
 			headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -245,7 +258,13 @@ async function proxyToWebhook(payload) {
 			redirect: 'follow',
 		});
 		const text = await response.text();
-		return { ok: response.ok, status: response.status, text };
+		const denied = webhookBodyLooksDenied(text);
+		return {
+			ok: response.ok && !denied,
+			status: denied && response.ok ? 403 : response.status,
+			text,
+			denied,
+		};
 	} finally {
 		clearTimeout(timer);
 	}
@@ -324,7 +343,9 @@ async function handleRegister(req, res) {
 		if (!upstream.ok) {
 			sendJson(res, 502, {
 				ok: false,
-				error: `Registration service returned HTTP ${upstream.status}. Please try again or contact the centre.`,
+				error: upstream.denied
+					? 'Registration service denied access. Please contact the centre (Google Sheet webhook may need redeploying with “Anyone” access).'
+					: `Registration service returned HTTP ${upstream.status}. Please try again or contact the centre.`,
 			});
 			return;
 		}

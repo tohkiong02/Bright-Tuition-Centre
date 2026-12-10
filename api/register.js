@@ -2,9 +2,17 @@
 
 /**
  * Vercel Serverless Function for POST /api/register.
- * Proxies registration JSON to process.env.REGISTRATION_WEBHOOK_URL (Google Apps Script).
- * Set REGISTRATION_WEBHOOK_URL in the Vercel project Environment Variables for live submits.
- * When unset, accepts locally without calling Google (same user-facing success message).
+ * Proxies registration JSON to process.env.REGISTRATION_WEBHOOK_URL (Google Apps Script /exec).
+ *
+ * Vercel setup (required for live Google Sheet writes):
+ *   Project → Settings → Environment Variables → Production
+ *   Name:  REGISTRATION_WEBHOOK_URL
+ *   Value: https://script.google.com/macros/s/.../exec
+ *   Then Redeploy. If unset, sample mode accepts locally and nothing hits the sheet.
+ *
+ * Payload field names (must match the Apps Script): name, address, contact, email,
+ * dob, ic, classYear, year, school, subjects, parentName, parentContact, declarationDate.
+ * POST body to Apps Script uses Content-Type text/plain;charset=utf-8 (historical client).
  */
 
 const WEBHOOK_URL = (process.env.REGISTRATION_WEBHOOK_URL || '').trim();
@@ -139,10 +147,21 @@ function parseBody(req) {
 	throw Object.assign(new Error('Invalid JSON.'), { statusCode: 400 });
 }
 
+function webhookBodyLooksDenied(text) {
+	const lower = String(text || '').toLowerCase();
+	if (!lower) return false;
+	if (lower.includes('access denied') || lower.includes('you need access')) return true;
+	if (lower.includes('<!doctype html') && (lower.includes('accounts.google') || lower.includes('sign in'))) {
+		return true;
+	}
+	return false;
+}
+
 async function proxyToWebhook(payload) {
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), 15000);
 	try {
+		// Keep historical Apps Script contract: text/plain + JSON string body.
 		const response = await fetch(WEBHOOK_URL, {
 			method: 'POST',
 			headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -151,7 +170,13 @@ async function proxyToWebhook(payload) {
 			redirect: 'follow',
 		});
 		const text = await response.text();
-		return { ok: response.ok, status: response.status, text };
+		const denied = webhookBodyLooksDenied(text);
+		return {
+			ok: response.ok && !denied,
+			status: denied && response.ok ? 403 : response.status,
+			text,
+			denied,
+		};
 	} finally {
 		clearTimeout(timer);
 	}
@@ -228,7 +253,9 @@ module.exports = async function handler(req, res) {
 		if (!upstream.ok) {
 			res.status(502).json({
 				ok: false,
-				error: `Registration service returned HTTP ${upstream.status}. Please try again or contact the centre.`,
+				error: upstream.denied
+					? 'Registration service denied access. Please contact the centre (Google Sheet webhook may need redeploying with “Anyone” access).'
+					: `Registration service returned HTTP ${upstream.status}. Please try again or contact the centre.`,
 			});
 			return;
 		}
