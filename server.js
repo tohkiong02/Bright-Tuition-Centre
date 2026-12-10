@@ -15,18 +15,28 @@ const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
 const rateBuckets = new Map();
 
+const PUBLIC_EXTENSIONS = new Set(['.html', '.css', '.js', '.jpg', '.jpeg', '.png', '.webp', '.svg', '.ico']);
+const PUBLIC_JS_FILES = new Set(['common.js', 'home.js', 'contact.js', 'schedule.js', 'registration.js']);
+const BLOCKED_BASENAMES = new Set([
+	'server.js',
+	'package.json',
+	'package-lock.json',
+	'.gitignore',
+	'.env',
+	'.env.example',
+]);
+const BLOCKED_SEGMENTS = new Set(['node_modules', '.git']);
+
 const MIME = {
 	'.html': 'text/html; charset=utf-8',
 	'.css': 'text/css; charset=utf-8',
 	'.js': 'application/javascript; charset=utf-8',
-	'.json': 'application/json; charset=utf-8',
 	'.jpg': 'image/jpeg',
 	'.jpeg': 'image/jpeg',
 	'.png': 'image/png',
 	'.webp': 'image/webp',
 	'.svg': 'image/svg+xml',
 	'.ico': 'image/x-icon',
-	'.txt': 'text/plain; charset=utf-8',
 };
 
 const CSP =
@@ -34,13 +44,14 @@ const CSP =
 	"base-uri 'self'; " +
 	"object-src 'none'; " +
 	"frame-ancestors 'none'; " +
+	'frame-src https://www.google.com https://maps.google.com; ' +
 	"form-action 'self'; " +
 	"img-src 'self' data:; " +
 	"font-src 'self' https://fonts.gstatic.com; " +
 	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-	"script-src 'self' 'unsafe-inline'; " +
+	"script-src 'self'; " +
 	"connect-src 'self'; " +
-	"upgrade-insecure-requests";
+	'upgrade-insecure-requests';
 
 function clientIp(req) {
 	const forwarded = req.headers['x-forwarded-for'];
@@ -107,8 +118,28 @@ function safeJoin(root, requestPath) {
 	const decoded = decodeURIComponent(requestPath.split('?')[0]);
 	const cleaned = path.normalize(decoded).replace(/^(\.\.[/\\])+/, '');
 	const absolute = path.join(root, cleaned);
-	if (!absolute.startsWith(root)) return null;
+	if (!absolute.startsWith(root + path.sep) && absolute !== root) return null;
 	return absolute;
+}
+
+function isPublicAsset(filePath) {
+	const relative = path.relative(ROOT, filePath);
+	if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return false;
+
+	const segments = relative.split(path.sep).filter(Boolean);
+	for (const segment of segments) {
+		if (BLOCKED_SEGMENTS.has(segment)) return false;
+		if (segment.startsWith('.')) return false;
+	}
+
+	const base = path.basename(filePath);
+	if (BLOCKED_BASENAMES.has(base)) return false;
+	if (base.startsWith('.env')) return false;
+
+	const ext = path.extname(filePath).toLowerCase();
+	if (!PUBLIC_EXTENSIONS.has(ext)) return false;
+	if (ext === '.js' && !PUBLIC_JS_FILES.has(base)) return false;
+	return true;
 }
 
 function readBody(req) {
@@ -291,8 +322,8 @@ function serveStatic(req, res) {
 	if (pathname === '/') pathname = '/index.html';
 
 	const filePath = safeJoin(ROOT, pathname);
-	if (!filePath) {
-		sendText(res, 400, 'Bad request');
+	if (!filePath || !isPublicAsset(filePath)) {
+		sendText(res, filePath ? 404 : 400, filePath ? 'Not found' : 'Bad request');
 		return;
 	}
 
@@ -305,6 +336,10 @@ function serveStatic(req, res) {
 		const contentType = MIME[ext] || 'application/octet-stream';
 		setStaticHeaders(res, contentType);
 		res.writeHead(200);
+		if (req.method === 'HEAD') {
+			res.end();
+			return;
+		}
 		fs.createReadStream(filePath).pipe(res);
 	});
 }

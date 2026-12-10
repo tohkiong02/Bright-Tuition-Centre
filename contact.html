@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; connect-src 'self'; upgrade-insecure-requests">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; frame-src https://www.google.com https://maps.google.com; form-action 'self'; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self'; connect-src 'self'; upgrade-insecure-requests">
 	<title>Bright Tuition Centre — Contact Us</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,7 +63,7 @@
 					title="Bright Tuition Centre location map"
 					src="https://www.google.com/maps?q=Spg+49-8-6,+Unit+8+%26+9,+G%2FF,+Block+B,+Jerudong+BG3122,+Brunei&output=embed">
 				</iframe>
-				<p class="muted" style="margin-top:0.75rem;">Map is illustrative. Replace with your exact location embed.</p>
+				<p class="muted map-note">Map is illustrative. Replace with your exact location embed.</p>
 			</section>
 		</div>
 	</main>
@@ -79,28 +79,7 @@
 			</nav>
 		</div>
 	</footer>
-	<script>
-		const updateContactDates = () => {
-			const now = new Date();
-			document.getElementById('year').textContent = now.getFullYear();
-			const day = now.getDay();
-			const minutesNow = now.getHours() * 60 + now.getMinutes();
-			const isOpen = day >= 1 && day <= 5 && minutesNow >= 18 * 60 && minutesNow < 21 * 60;
-			const hoursStatus = document.getElementById('hoursStatus');
-			hoursStatus.className = isOpen ? 'hours-status open' : 'hours-status closed';
-			hoursStatus.textContent = isOpen ? 'Open now' : 'Closed now';
-		};
-		updateContactDates();
-		setInterval(updateContactDates, 60000);
-
-		const toggle = document.querySelector('.nav-toggle');
-		const nav = document.getElementById('siteNav');
-		if (toggle && nav) {
-			toggle.addEventListener('click', () => {
-				const open = nav.classList.toggle('is-open');
-				toggle.setAttribute('aria-expanded', String(open));
-			});
-		}
-	</script>
+	<script src="common.js" defer></script>
+	<script src="contact.js" defer></script>
 </body>
 </html>

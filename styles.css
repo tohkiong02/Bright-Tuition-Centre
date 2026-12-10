@@ -1050,3 +1050,11 @@ select:focus {
 		transition: none !important;
 	}
 }
+
+.map-note {
+	margin-top: 0.75rem;
+}
+
+.price-total {
+	margin-top: 4px;
+}
