@@ -25,7 +25,7 @@ const BLOCKED_BASENAMES = new Set([
 	'.env',
 	'.env.example',
 ]);
-const BLOCKED_SEGMENTS = new Set(['node_modules', '.git']);
+const BLOCKED_SEGMENTS = new Set(['node_modules', '.git', 'api']);
 
 const MIME = {
 	'.html': 'text/html; charset=utf-8',
@@ -190,20 +190,47 @@ function validatePayload(data) {
 	return null;
 }
 
+function requestHostname(req) {
+	const forwarded = req.headers['x-forwarded-host'];
+	const raw =
+		typeof forwarded === 'string' && forwarded.trim()
+			? forwarded.split(',')[0]
+			: req.headers.host || '';
+	return String(raw).trim().toLowerCase().split(':')[0];
+}
+
+function urlHostname(value) {
+	try {
+		return new URL(value).hostname.toLowerCase();
+	} catch {
+		return '';
+	}
+}
+
 function sameSiteOk(req) {
-	// Prefer Sec-Fetch-Site. Do not compare Origin to Host: behind Grok Build /
-	// similar hosts, Host is the provider address while Origin is the public app URL.
+	// Prefer Sec-Fetch-Site when present. Modern browsers send it on fetch();
+	// that avoids Host vs Origin mismatches behind reverse proxies (e.g. Grok Build).
 	const site = req.headers['sec-fetch-site'];
 	if (site === 'same-origin' || site === 'same-site' || site === 'none') return true;
 	if (site === 'cross-site') return false;
+
+	// Missing Sec-Fetch-Site: require Origin or Referer matching this host.
+	const host = requestHostname(req);
+	if (!host) return false;
+
 	const origin = req.headers.origin;
-	if (!origin || origin === 'null') return false;
-	try {
-		new URL(origin);
-		return true;
-	} catch {
-		return false;
+	if (origin && origin !== 'null') {
+		const oh = urlHostname(origin);
+		if (oh && oh === host) return true;
 	}
+
+	const referer = req.headers.referer || req.headers.referrer;
+	if (typeof referer === 'string' && referer.trim()) {
+		const rh = urlHostname(referer);
+		if (rh && rh === host) return true;
+	}
+
+	return false;
 }
 
 async function proxyToWebhook(payload) {
