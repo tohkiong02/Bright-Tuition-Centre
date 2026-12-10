@@ -21,8 +21,6 @@
 	--warn: #8a5a12;
 	--danger-bg: #fdeeee;
 	--danger: #9b2c2c;
-	--now-bg: #e8f0fb;
-	--now: #1f4f91;
 	--shadow: 0 16px 36px rgba(18, 42, 79, 0.1);
 	--radius: 10px;
 	--font-display: "Fraunces", "Georgia", serif;
@@ -629,49 +627,10 @@ main,
 }
 
 .schedule-when {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
-	gap: 0.3rem;
 	text-align: right;
 	color: var(--ink-soft);
 	font-size: 0.92rem;
 	white-space: nowrap;
-}
-
-.schedule-item.is-today {
-	background: rgba(43, 108, 176, 0.07);
-	border-radius: 8px;
-	padding-inline: 0.65rem;
-}
-
-.schedule-item.is-finished:not(.is-today) {
-	opacity: 0.62;
-}
-
-.schedule-status {
-	display: inline-block;
-	padding: 0.12rem 0.45rem;
-	font-size: 0.72rem;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	font-weight: 700;
-	border-radius: 999px;
-}
-
-.schedule-status.upcoming {
-	background: var(--success-bg);
-	color: var(--success);
-}
-
-.schedule-status.now {
-	background: var(--now-bg);
-	color: var(--now);
-}
-
-.schedule-status.finished {
-	background: #eef2f6;
-	color: var(--muted);
 }
 
 .note,
@@ -1033,7 +992,6 @@ select:focus {
 	}
 
 	.schedule-when {
-		align-items: flex-start;
 		text-align: left;
 	}
 
