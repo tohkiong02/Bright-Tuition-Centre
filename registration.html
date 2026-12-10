@@ -3,6 +3,7 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; connect-src 'self'; upgrade-insecure-requests">
 	<title>Bright Tuition Centre — Registration</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,6 +35,12 @@
 		<p class="muted">Please fill in the details below and submit.</p>
 		<div class="notice important">
 			<strong>Important Notice:</strong> This is the first part of registration. To secure your class slot, parents/guardians must visit the centre in person to complete payment and sign the policy terms.
+		</div>
+		<div class="notice privacy">
+			<strong>Privacy notice:</strong> Registration details — including student and parent/guardian personal information such as names, contact numbers, email, address, date of birth, and IC number — are sent to Google (Google Sheets / Google Apps Script) so Bright Tuition Centre can process your application. Do not submit if you do not agree.
+		</div>
+		<div id="sampleModeBanner" class="notice sample" hidden>
+			<strong>Sample mode:</strong> Live Google submission is not configured on this server. Form checks still run, but submissions are accepted locally only and are not sent to Google.
 		</div>
 	</div>
 
@@ -203,7 +210,8 @@
 		const form = document.getElementById('registrationForm');
 		const message = document.getElementById('formMessage');
 		const submitButton = form.querySelector('button[type="submit"]');
-		const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwldVo-GdCldC2o5sSgkIZ-_KSayrhpC1Lm204tGsiXloXDkAAKp0IDErcDwCB3M8UU/exec";
+		const REGISTER_ENDPOINT = '/api/register';
+		const sampleBanner = document.getElementById('sampleModeBanner');
 
 		const toYearCode = (value) => {
 			if (!value) return '';
@@ -464,22 +472,51 @@
 			};
 
 			try {
-				await fetch(SCRIPT_URL, {
+				const response = await fetch(REGISTER_ENDPOINT, {
 					method: 'POST',
-					headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-					body: JSON.stringify(payload)
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(payload),
 				});
 
+				let result = null;
+				const rawText = await response.text();
+				try {
+					result = rawText ? JSON.parse(rawText) : null;
+				} catch {
+					result = null;
+				}
+
+				if (!response.ok || !result || result.ok !== true) {
+					const detail =
+						(result && typeof result.error === 'string' && result.error) ||
+						(rawText && rawText.slice(0, 180)) ||
+						`Submission failed (HTTP ${response.status}).`;
+					message.className = 'error';
+					message.textContent = detail;
+					return;
+				}
+
+				if (result.mode === 'sample' && sampleBanner) {
+					sampleBanner.hidden = false;
+				}
+
 				message.className = 'success';
-				message.textContent = 'Thank you! Your registration has been received. Please visit Bright Tuition Centre to complete Policy and Registration form signing.';
+				if (result.mode === 'sample') {
+					message.textContent =
+						(typeof result.message === 'string' && result.message) ||
+						'Sample mode: registration accepted locally only. It was not sent to Google.';
+				} else {
+					message.textContent =
+						(typeof result.message === 'string' && result.message) ||
+						'Thank you! Your registration has been received. Please visit Bright Tuition Centre to complete Policy and Registration form signing.';
+				}
 				form.reset();
 				applyLocalToday(true);
 			} catch (err) {
 				console.error('Network error:', err);
-				message.className = 'success';
-				message.textContent = 'Thank you! Your registration has been submitted successfully. Please visit Bright Tuition Centre to complete Policy and Registration form signing.';
-				form.reset();
-				applyLocalToday(true);
+				message.className = 'error';
+				message.textContent =
+					'Could not reach the registration server. Please check your connection and try again, or visit the centre.';
 			} finally {
 				setLoading(false);
 				updateSubjectVisibility();

@@ -689,6 +689,20 @@ main,
 	color: var(--warn);
 }
 
+.notice.privacy {
+	margin-top: 0.85rem;
+	border-left-color: var(--navy);
+	background: rgba(26, 58, 107, 0.06);
+	color: var(--ink-soft);
+}
+
+.notice.sample {
+	margin-top: 0.85rem;
+	border-left-color: var(--danger);
+	background: var(--danger-bg);
+	color: var(--danger);
+}
+
 /* Forms */
 form {
 	display: grid;

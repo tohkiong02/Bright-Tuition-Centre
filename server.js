@@ -1,0 +1,332 @@
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { URL } = require('url');
+
+const PORT = Number(process.env.PORT) || 3000;
+const ROOT = __dirname;
+const WEBHOOK_URL = (process.env.REGISTRATION_WEBHOOK_URL || '').trim();
+const SAMPLE_MODE = !WEBHOOK_URL;
+
+const MAX_BODY_BYTES = 32 * 1024;
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX = 5;
+const rateBuckets = new Map();
+
+const MIME = {
+	'.html': 'text/html; charset=utf-8',
+	'.css': 'text/css; charset=utf-8',
+	'.js': 'application/javascript; charset=utf-8',
+	'.json': 'application/json; charset=utf-8',
+	'.jpg': 'image/jpeg',
+	'.jpeg': 'image/jpeg',
+	'.png': 'image/png',
+	'.webp': 'image/webp',
+	'.svg': 'image/svg+xml',
+	'.ico': 'image/x-icon',
+	'.txt': 'text/plain; charset=utf-8',
+};
+
+const CSP =
+	"default-src 'self'; " +
+	"base-uri 'self'; " +
+	"object-src 'none'; " +
+	"frame-ancestors 'none'; " +
+	"form-action 'self'; " +
+	"img-src 'self' data:; " +
+	"font-src 'self' https://fonts.gstatic.com; " +
+	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+	"script-src 'self' 'unsafe-inline'; " +
+	"connect-src 'self'; " +
+	"upgrade-insecure-requests";
+
+function clientIp(req) {
+	const forwarded = req.headers['x-forwarded-for'];
+	if (typeof forwarded === 'string' && forwarded.trim()) {
+		return forwarded.split(',')[0].trim();
+	}
+	return req.socket.remoteAddress || 'unknown';
+}
+
+function pruneRateBuckets(now) {
+	for (const [ip, bucket] of rateBuckets) {
+		if (now - bucket.start >= RATE_WINDOW_MS) rateBuckets.delete(ip);
+	}
+}
+
+function rateLimited(ip) {
+	const now = Date.now();
+	pruneRateBuckets(now);
+	const bucket = rateBuckets.get(ip);
+	if (!bucket || now - bucket.start >= RATE_WINDOW_MS) {
+		rateBuckets.set(ip, { start: now, count: 1 });
+		return false;
+	}
+	bucket.count += 1;
+	return bucket.count > RATE_MAX;
+}
+
+function sendJson(res, status, payload) {
+	const body = JSON.stringify(payload);
+	res.writeHead(status, {
+		'Content-Type': 'application/json; charset=utf-8',
+		'Content-Length': Buffer.byteLength(body),
+		'Cache-Control': 'no-store',
+		'Content-Security-Policy': CSP,
+		'X-Content-Type-Options': 'nosniff',
+		'Referrer-Policy': 'strict-origin-when-cross-origin',
+		'X-Frame-Options': 'DENY',
+	});
+	res.end(body);
+}
+
+function sendText(res, status, text) {
+	res.writeHead(status, {
+		'Content-Type': 'text/plain; charset=utf-8',
+		'Cache-Control': 'no-store',
+		'Content-Security-Policy': CSP,
+		'X-Content-Type-Options': 'nosniff',
+		'Referrer-Policy': 'strict-origin-when-cross-origin',
+		'X-Frame-Options': 'DENY',
+	});
+	res.end(text);
+}
+
+function setStaticHeaders(res, contentType) {
+	res.setHeader('Content-Type', contentType);
+	res.setHeader('Content-Security-Policy', CSP);
+	res.setHeader('X-Content-Type-Options', 'nosniff');
+	res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+	res.setHeader('X-Frame-Options', 'DENY');
+	res.setHeader('Cache-Control', contentType.startsWith('text/html') ? 'no-cache' : 'public, max-age=3600');
+}
+
+function safeJoin(root, requestPath) {
+	const decoded = decodeURIComponent(requestPath.split('?')[0]);
+	const cleaned = path.normalize(decoded).replace(/^(\.\.[/\\])+/, '');
+	const absolute = path.join(root, cleaned);
+	if (!absolute.startsWith(root)) return null;
+	return absolute;
+}
+
+function readBody(req) {
+	return new Promise((resolve, reject) => {
+		const chunks = [];
+		let size = 0;
+		req.on('data', (chunk) => {
+			size += chunk.length;
+			if (size > MAX_BODY_BYTES) {
+				reject(Object.assign(new Error('Payload too large'), { statusCode: 413 }));
+				req.destroy();
+				return;
+			}
+			chunks.push(chunk);
+		});
+		req.on('end', () => resolve(Buffer.concat(chunks)));
+		req.on('error', reject);
+	});
+}
+
+function validatePayload(data) {
+	if (!data || typeof data !== 'object' || Array.isArray(data)) {
+		return 'Invalid JSON body.';
+	}
+	const required = [
+		'name',
+		'address',
+		'contact',
+		'email',
+		'dob',
+		'ic',
+		'classYear',
+		'school',
+		'subjects',
+		'parentName',
+		'parentContact',
+		'declarationDate',
+	];
+	for (const key of required) {
+		const value = data[key];
+		if (typeof value !== 'string' || !value.trim()) {
+			return `Missing or invalid field: ${key}.`;
+		}
+	}
+	if (String(data.email).length > 254 || !String(data.email).includes('@')) {
+		return 'Invalid email.';
+	}
+	return null;
+}
+
+function sameSiteOk(req) {
+	// Prefer Sec-Fetch-Site. Do not compare Origin to Host: behind Grok Build /
+	// similar hosts, Host is the provider address while Origin is the public app URL.
+	const site = req.headers['sec-fetch-site'];
+	if (site === 'same-origin' || site === 'same-site' || site === 'none') return true;
+	if (site === 'cross-site') return false;
+	const origin = req.headers.origin;
+	if (!origin || origin === 'null') return false;
+	try {
+		new URL(origin);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+async function proxyToWebhook(payload) {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), 15000);
+	try {
+		const response = await fetch(WEBHOOK_URL, {
+			method: 'POST',
+			headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+			body: JSON.stringify(payload),
+			signal: controller.signal,
+			redirect: 'follow',
+		});
+		const text = await response.text();
+		return { ok: response.ok, status: response.status, text };
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+async function handleRegister(req, res) {
+	if (req.method === 'OPTIONS') {
+		res.writeHead(204, {
+			'Access-Control-Allow-Methods': 'POST, OPTIONS',
+			'Access-Control-Allow-Headers': 'Content-Type',
+			'Content-Length': 0,
+			'Content-Security-Policy': CSP,
+		});
+		res.end();
+		return;
+	}
+
+	if (req.method !== 'POST') {
+		sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
+		return;
+	}
+
+	if (!sameSiteOk(req)) {
+		sendJson(res, 403, { ok: false, error: 'Forbidden request origin.' });
+		return;
+	}
+
+	const ip = clientIp(req);
+	if (rateLimited(ip)) {
+		sendJson(res, 429, {
+			ok: false,
+			error: 'Too many registration attempts. Please wait a few minutes and try again.',
+		});
+		return;
+	}
+
+	let raw;
+	try {
+		raw = await readBody(req);
+	} catch (err) {
+		sendJson(res, err.statusCode || 400, {
+			ok: false,
+			error: err.statusCode === 413 ? 'Request body too large.' : 'Could not read request body.',
+		});
+		return;
+	}
+
+	let payload;
+	try {
+		payload = JSON.parse(raw.toString('utf8') || '{}');
+	} catch {
+		sendJson(res, 400, { ok: false, error: 'Invalid JSON.' });
+		return;
+	}
+
+	const validationError = validatePayload(payload);
+	if (validationError) {
+		sendJson(res, 400, { ok: false, error: validationError });
+		return;
+	}
+
+	if (SAMPLE_MODE) {
+		sendJson(res, 200, {
+			ok: true,
+			mode: 'sample',
+			message:
+				'Sample mode: registration was accepted locally and was NOT sent to Google. Set REGISTRATION_WEBHOOK_URL to enable live submissions.',
+		});
+		return;
+	}
+
+	try {
+		const upstream = await proxyToWebhook(payload);
+		if (!upstream.ok) {
+			sendJson(res, 502, {
+				ok: false,
+				error: `Registration service returned HTTP ${upstream.status}. Please try again or contact the centre.`,
+			});
+			return;
+		}
+		sendJson(res, 200, {
+			ok: true,
+			mode: 'live',
+			message:
+				'Thank you! Your registration has been received. Please visit Bright Tuition Centre to complete Policy and Registration form signing.',
+		});
+	} catch (err) {
+		const aborted = err && err.name === 'AbortError';
+		sendJson(res, 502, {
+			ok: false,
+			error: aborted
+				? 'Registration service timed out. Please try again.'
+				: 'Could not reach the registration service. Please try again later.',
+		});
+	}
+}
+
+function serveStatic(req, res) {
+	const requestUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+	let pathname = requestUrl.pathname;
+	if (pathname === '/') pathname = '/index.html';
+
+	const filePath = safeJoin(ROOT, pathname);
+	if (!filePath) {
+		sendText(res, 400, 'Bad request');
+		return;
+	}
+
+	fs.stat(filePath, (err, stats) => {
+		if (err || !stats.isFile()) {
+			sendText(res, 404, 'Not found');
+			return;
+		}
+		const ext = path.extname(filePath).toLowerCase();
+		const contentType = MIME[ext] || 'application/octet-stream';
+		setStaticHeaders(res, contentType);
+		res.writeHead(200);
+		fs.createReadStream(filePath).pipe(res);
+	});
+}
+
+const server = http.createServer((req, res) => {
+	const pathname = (req.url || '/').split('?')[0];
+	if (pathname === '/api/register') {
+		handleRegister(req, res).catch(() => {
+			sendJson(res, 500, { ok: false, error: 'Unexpected server error.' });
+		});
+		return;
+	}
+
+	if (req.method !== 'GET' && req.method !== 'HEAD') {
+		sendText(res, 405, 'Method not allowed');
+		return;
+	}
+
+	serveStatic(req, res);
+});
+
+server.listen(PORT, () => {
+	const mode = SAMPLE_MODE ? 'sample (REGISTRATION_WEBHOOK_URL unset)' : 'live webhook';
+	console.log(`Bright Tuition Centre listening on http://127.0.0.1:${PORT} [${mode}]`);
+});
