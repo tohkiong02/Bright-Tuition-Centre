@@ -3,22 +3,24 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Bright Tuition Centre — Class Schedule 2026</title>
+	<title>Bright Tuition Centre — Class Schedule</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="assets/styles.css">
+	<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 	<header class="site-header">
 		<div class="container header-inner">
-			<div class="branding">
-				<div>
-					<h1 class="site-title">Bright Tuition Centre</h1>
-					<p class="site-tagline">Our Class Schedule — 2026</p>
+			<a class="brand-lockup" href="index.html">
+				<img class="brand-logo" src="logo.jpg" width="48" height="48" alt="Bright Tuition Centre logo">
+				<div class="brand-text">
+					<p class="site-title">Bright Tuition Centre</p>
+					<p class="site-tagline">Our Class Schedule — <span data-calendar-year></span></p>
 				</div>
-			</div>
-			<nav class="nav">
+			</a>
+			<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="siteNav">Menu</button>
+			<nav class="nav" id="siteNav">
 				<a href="index.html">Home</a>
 				<a href="schedule.html" class="active">Class Schedule</a>
 				<a href="registration.html">Registration</a>
@@ -27,106 +29,117 @@
 		</div>
 	</header>
 
-	<div class="page-header">
-		<div class="container">
-			<h2>Our Class Schedule 2026</h2>
-			<p class="muted">Times and subjects for O Level, SPE, and A Level</p>
-		</div>
+	<div class="page-intro container">
+		<h1>Our Class Schedule <span data-calendar-year></span></h1>
+		<p class="muted">Times and subjects for PSR, SPE, O Level, and A Level</p>
+		<p class="muted" id="scheduleToday"></p>
 	</div>
 
 	<main class="container section">
 		<div class="schedule-grid">
-			<section class="schedule-card">
-				<h3>O Level</h3>
-				<h4 style="margin-top:0;margin-bottom:8px;color:#666;font-size:0.9em;">Year 9 / 10</h4>
-				<div class="schedule-item">
-					<span><strong>Maths D</strong> <span class="badge">Year 9 / 10</span></span>
-					<span>Wed · 7pm – 9pm</span>
+			<section class="schedule-block">
+				<h2>O Level</h2>
+				<h3>Year 9 / 10</h3>
+				<div class="schedule-item" data-day="5" data-start="14:00" data-end="16:00">
+					<span><strong>Combined Science</strong> <span class="level-tag">Year 9 / 10</span></span>
+					<span class="schedule-when">Fri · 2pm – 4pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Combined Science</strong> <span class="badge">Year 9 / 10</span></span>
-					<span>Fri · 2pm – 4pm</span>
+				<div class="schedule-item" data-day="5" data-start="14:00" data-end="16:00">
+					<span><strong>Chemistry</strong> <span class="level-tag">Year 9 / 10</span></span>
+					<span class="schedule-when">Fri · 2pm – 4pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Chemistry</strong> <span class="badge">Year 9 / 10</span></span>
-					<span>Fri · 4pm – 6pm</span>
+				<div class="schedule-item" data-day="0" data-start="12:00" data-end="14:00">
+					<span><strong>Biology</strong> <span class="level-tag">Year 9 / 10</span></span>
+					<span class="schedule-when">Sun · 12pm – 2pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Biology</strong> <span class="badge">Year 9 / 10</span></span>
-					<span>Fri · 7pm – 9pm</span>
+
+				<h3>Year 11</h3>
+				<div class="schedule-item" data-day="2" data-start="19:00" data-end="21:00">
+					<span><strong>Maths D</strong> <span class="level-tag">Year 11</span></span>
+					<span class="schedule-when">Tue · 7pm – 9pm</span>
 				</div>
-				
-				<h4 style="margin-top:16px;margin-bottom:8px;color:#666;font-size:0.9em;">Year 11</h4>
-				<div class="schedule-item">
-					<span><strong>Maths D</strong> <span class="badge">Year 11</span></span>
-					<span>Tue · 7pm – 9pm</span>
+				<div class="schedule-item" data-day="5" data-start="16:00" data-end="18:00">
+					<span><strong>Combined Science</strong> <span class="level-tag">Year 11</span></span>
+					<span class="schedule-when">Fri · 4pm – 6pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Combined Science</strong> <span class="badge">Year 11</span></span>
-					<span>Fri · 4pm – 6pm</span>
+				<div class="schedule-item" data-day="5" data-start="16:00" data-end="18:00">
+					<span><strong>Chemistry</strong> <span class="level-tag">Year 11</span></span>
+					<span class="schedule-when">Fri · 4pm – 6pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Chemistry</strong> <span class="badge">Year 11</span></span>
-					<span>Fri · 7pm – 9pm</span>
+				<div class="schedule-item" data-day="0" data-start="14:00" data-end="16:00">
+					<span><strong>Biology</strong> <span class="level-tag">Year 11</span></span>
+					<span class="schedule-when">Sun · 2pm – 4pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Biology</strong> <span class="badge">Year 11</span></span>
-					<span>Sun · 3pm – 5pm</span>
+
+				<h3>All Years (9 / 10 / 11)</h3>
+				<div class="schedule-item" data-day="1" data-start="19:00" data-end="21:00">
+					<span><strong>English</strong> <span class="level-tag">Year 9 / 10 / 11</span></span>
+					<span class="schedule-when">Mon · 7pm – 9pm</span>
 				</div>
-				
-				<h4 style="margin-top:16px;margin-bottom:8px;color:#666;font-size:0.9em;">All Years (9 / 10 / 11)</h4>
-				<div class="schedule-item">
-					<span><strong>English</strong> <span class="badge">Year 9 / 10 / 11</span></span>
-					<span>Mon · 7pm – 9pm</span>
+				<div class="schedule-item" data-day="2" data-start="19:00" data-end="21:00">
+					<span><strong>IGCSE Maths (CORE)</strong> <span class="level-tag">Year 9 / 10 / 11</span></span>
+					<span class="schedule-when">Tue · 7pm – 9pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>IGCSE Maths</strong> <span class="badge">Year 9 / 10 / 11</span></span>
-					<span>Mon · 7pm – 9pm</span>
+				<div class="schedule-item" data-day="5" data-start="19:00" data-end="21:00">
+					<span><strong>Malay</strong> <span class="level-tag">Year 9 / 10 / 11</span></span>
+					<span class="schedule-when">Fri · 7pm – 9pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Malay</strong> <span class="badge">Year 9 / 10 / 11</span></span>
-					<span>Thu · 7pm – 9pm</span>
-				</div>
-				<div class="schedule-item">
-					<span><strong>Physics</strong> <span class="badge">Year 9 / 10 / 11</span></span>
-					<span>Sat · 7pm – 9pm</span>
+				<div class="schedule-item" data-day="6" data-start="19:00" data-end="21:00">
+					<span><strong>Physics</strong> <span class="level-tag">Year 9 / 10 / 11</span></span>
+					<span class="schedule-when">Sat · 7pm – 9pm</span>
 				</div>
 			</section>
 
-			<section class="schedule-card">
-				<h3>SPE</h3>
-				<div class="schedule-item">
-					<span><strong>English</strong> <span class="badge">Year 7 / 8</span></span>
-					<span>Mon · 7pm – 9pm</span>
+			<section class="schedule-block">
+				<h2>SPE</h2>
+				<div class="schedule-item" data-day="3" data-start="19:00" data-end="21:00">
+					<span><strong>Maths</strong> <span class="level-tag">Year 7 / 8</span></span>
+					<span class="schedule-when">Wed · 7pm – 9pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Maths</strong> <span class="badge">Year 7 / 8</span></span>
-					<span>Wed · 7pm – 9pm</span>
+				<div class="schedule-item" data-day="4" data-start="19:00" data-end="21:00">
+					<span><strong>Science</strong> <span class="level-tag">Year 7 / 8</span></span>
+					<span class="schedule-when">Thu · 7pm – 9pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Science</strong> <span class="badge">Year 7 / 8</span></span>
-					<span>Thu · 7pm – 9pm</span>
+				<div class="schedule-item" data-day="6" data-start="19:00" data-end="21:00">
+					<span><strong>Malay</strong> <span class="level-tag">Year 7 / 8</span></span>
+					<span class="schedule-when">Sat · 7pm – 9pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Malay</strong> <span class="badge">Year 7 / 8</span></span>
-					<span>Sat · 7pm – 9pm</span>
+				<div class="schedule-item" data-day="0" data-start="12:00" data-end="14:00">
+					<span><strong>English</strong> <span class="level-tag">Year 7 / 8</span></span>
+					<span class="schedule-when">Sun · 12pm – 2pm</span>
 				</div>
 			</section>
 
-			<section class="schedule-card">
-				<h3>A Level</h3>
-				<div class="schedule-item">
-					<span><strong>Maths</strong> <span class="badge">Year 12 / 13</span></span>
-					<span>Sun · 10am – 12pm</span>
+			<section class="schedule-block">
+				<h2>A Level</h2>
+				<div class="schedule-item" data-day="0" data-start="10:00" data-end="12:00">
+					<span><strong>Maths</strong> <span class="level-tag">Year 12 / 13</span></span>
+					<span class="schedule-when">Sun · 10am – 12pm</span>
 				</div>
-				<div class="schedule-item">
-					<span><strong>Biology</strong> <span class="badge">Year 12 / 13</span></span>
-					<span>Thu · 4pm – 6pm</span>
+			</section>
+
+			<section class="schedule-block">
+				<h2>PSR</h2>
+				<div class="schedule-item" data-day="1" data-start="19:00" data-end="21:00">
+					<span><strong>Maths</strong> <span class="level-tag">Year 6</span></span>
+					<span class="schedule-when">Mon · 7pm – 9pm</span>
+				</div>
+				<div class="schedule-item" data-day="3" data-start="19:00" data-end="21:00">
+					<span><strong>English</strong> <span class="level-tag">Year 6</span></span>
+					<span class="schedule-when">Wed · 7pm – 9pm</span>
+				</div>
+				<div class="schedule-item" data-day="4" data-start="19:00" data-end="21:00">
+					<span><strong>Malay</strong> <span class="level-tag">Year 6</span></span>
+					<span class="schedule-when">Thu · 7pm – 9pm</span>
+				</div>
+				<div class="schedule-item" data-day="5" data-start="19:00" data-end="21:00">
+					<span><strong>Science</strong> <span class="level-tag">Year 6</span></span>
+					<span class="schedule-when">Fri · 7pm – 9pm</span>
 				</div>
 			</section>
 		</div>
 
-		<p class="note" style="margin-top:18px;">Schedule subject to change.</p>
+		<p class="note" style="margin-top:1.5rem;">Schedule subject to change.</p>
 	</main>
 
 	<footer class="site-footer">
@@ -141,11 +154,87 @@
 		</div>
 	</footer>
 	<script>
-		document.getElementById('year').textContent = new Date().getFullYear();
+		const mondayIndex = (day) => (day + 6) % 7;
+		const toMinutes = (value) => {
+			const [hours, minutes] = value.split(':').map(Number);
+			return hours * 60 + minutes;
+		};
+
+		const updateScheduleDates = () => {
+			const now = new Date();
+			const scheduleYear = 2027;
+			document.getElementById('year').textContent = now.getFullYear();
+			document.querySelectorAll('[data-calendar-year]').forEach((el) => {
+				el.textContent = scheduleYear;
+			});
+			document.title = `Bright Tuition Centre — Class Schedule ${scheduleYear}`;
+
+			const todayLabel = new Intl.DateTimeFormat(undefined, {
+				weekday: 'long',
+				day: 'numeric',
+				month: 'long',
+				year: 'numeric',
+				hour: 'numeric',
+				minute: '2-digit'
+			}).format(now);
+			const minutesNow = now.getHours() * 60 + now.getMinutes();
+			const todayDay = now.getDay();
+			const todayWeekIndex = mondayIndex(todayDay);
+
+			let todayCount = 0;
+			document.querySelectorAll('.schedule-item[data-day]').forEach((item) => {
+				item.classList.remove('is-today', 'is-upcoming', 'is-now', 'is-finished');
+				item.querySelectorAll('.schedule-status').forEach((status) => status.remove());
+
+				const classDay = Number(item.dataset.day);
+				const isToday = classDay === todayDay;
+				const start = toMinutes(item.dataset.start);
+				const end = toMinutes(item.dataset.end);
+				let state = 'upcoming';
+				let label = 'Upcoming';
+
+				if (isToday) {
+					todayCount += 1;
+					item.classList.add('is-today');
+					if (minutesNow < start) {
+						state = 'upcoming';
+						label = 'Upcoming';
+					} else if (minutesNow < end) {
+						state = 'now';
+						label = 'In progress';
+					} else {
+						state = 'finished';
+						label = 'Finished';
+					}
+				} else if (mondayIndex(classDay) < todayWeekIndex) {
+					state = 'finished';
+					label = 'Finished';
+				}
+
+				item.classList.add(`is-${state}`);
+				const status = document.createElement('span');
+				status.className = `schedule-status ${state}`;
+				status.textContent = label;
+				item.querySelector('.schedule-when').appendChild(status);
+			});
+
+			const todayLine = document.getElementById('scheduleToday');
+			todayLine.textContent = todayCount
+				? `Today is ${todayLabel}. Today's classes are highlighted.`
+				: `Today is ${todayLabel}. No classes are scheduled today.`;
+		};
+
+		updateScheduleDates();
+		setInterval(updateScheduleDates, 60000);
+
+		const toggle = document.querySelector('.nav-toggle');
+		const nav = document.getElementById('siteNav');
+		if (toggle && nav) {
+			toggle.addEventListener('click', () => {
+				const open = nav.classList.toggle('is-open');
+				toggle.setAttribute('aria-expanded', String(open));
+			});
+		}
 	</script>
 </body>
 </html>
-
-
-
-

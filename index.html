@@ -2,23 +2,25 @@
 <html lang="en">
 <head>
 	<meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Bright Tuition Centre — Home</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="assets/styles.css">
+	<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 	<header class="site-header">
 		<div class="container header-inner">
-			<div class="branding">
-				<div>
-					<h1 class="site-title">Bright Tuition Centre</h1>
+			<a class="brand-lockup" href="index.html">
+				<img class="brand-logo" src="logo.jpg" width="48" height="48" alt="Bright Tuition Centre logo">
+				<div class="brand-text">
+					<p class="site-title">Bright Tuition Centre</p>
 					<p class="site-tagline">Guiding students to excel</p>
 				</div>
-			</div>
-			<nav class="nav">
+			</a>
+			<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="siteNav">Menu</button>
+			<nav class="nav" id="siteNav">
 				<a href="index.html" class="active">Home</a>
 				<a href="schedule.html">Class Schedule</a>
 				<a href="registration.html">Registration</a>
@@ -29,34 +31,51 @@
 
 	<main>
 		<section class="hero">
-			<div class="container">
-				<h2>Welcome to Bright Tuition Centre</h2>
-				<p>
-					At Bright Tuition Centre, we provide structured classes and personalised support to help
-					students excel in their studies. Our experienced tutors deliver clear explanations, exam
-					techniques, and regular feedback across key subjects.
-				</p>
-				<div class="hero-actions">
-					<a class="btn primary" href="schedule.html">View 2026 Class Schedule</a>
-					<a class="btn" href="registration.html">Register Now</a>
-					<a class="btn whatsapp" href="https://wa.me/6737159042?text=Hi%20Bright%20Tuition%20Centre%2C%20I%27d%20like%20to%20learn%20more%20about%20your%20classes." target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
-					<a class="btn instagram" href="https://www.instagram.com/brighttuitioncentre.bn/" target="_blank" rel="noopener noreferrer">Follow on Instagram</a>
+			<div class="hero-atmosphere" aria-hidden="true"></div>
+			<div class="container hero-inner">
+				<div class="hero-copy">
+					<div class="hero-brand-block">
+						<img class="hero-logo" src="logo.jpg" width="120" height="120" alt="">
+						<h1 class="hero-brand-name">Bright Tuition Centre <small>BTS</small></h1>
+					</div>
+					<p class="hero-headline">Structured classes. Personal support. Clear progress.</p>
+					<p class="hero-support">
+						Experienced tutors, exam-focused lessons, and steady mentoring across PSR, SPE, O Level, and A Level.
+					</p>
+					<div class="hero-actions">
+						<a class="btn primary" href="schedule.html">View <span data-calendar-year></span> Class Schedule</a>
+						<a class="btn accent" href="registration.html">Register Now</a>
+						<a class="btn ghost" href="https://wa.me/6737159042?text=Hi%20Bright%20Tuition%20Centre%2C%20I%27d%20like%20to%20learn%20more%20about%20your%20classes." target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+						<a class="btn soft" href="https://www.instagram.com/brighttuitioncentre.bn/" target="_blank" rel="noopener noreferrer">Follow on Instagram</a>
+					</div>
+				</div>
+				<div class="hero-emblem" aria-hidden="true">
+					<img src="logo.jpg" alt="">
 				</div>
 			</div>
 		</section>
 
-		<section class="highlights container">
-			<div class="card">
-				<h3>Qualified Tutors</h3>
-				<p>Subject specialists with proven track records in SPE, O Level, and A Level exams.</p>
+		<section class="section container">
+			<div class="section-head">
+				<h2>Why families choose BTS</h2>
+				<p>Focused teaching that builds confidence subject by subject.</p>
 			</div>
-			<div class="card">
-				<h3>Focused Curriculum</h3>
-				<p>Targeted lessons aligned to exam requirements with structured practice and feedback.</p>
-			</div>
-			<div class="card">
-				<h3>Supportive Environment</h3>
-				<p>Small groups, clear notes, and consistent mentoring for steady progress.</p>
+			<div class="pillars">
+				<article class="pillar">
+					<span class="pillar-index">01</span>
+					<h3>Qualified tutors</h3>
+					<p>Subject specialists with proven track records in SPE, O Level, and A Level exams.</p>
+				</article>
+				<article class="pillar">
+					<span class="pillar-index">02</span>
+					<h3>Focused curriculum</h3>
+					<p>Targeted lessons aligned to exam requirements with structured practice and feedback.</p>
+				</article>
+				<article class="pillar">
+					<span class="pillar-index">03</span>
+					<h3>Supportive environment</h3>
+					<p>Small groups, clear notes, and consistent mentoring for steady progress.</p>
+				</article>
 			</div>
 		</section>
 	</main>
@@ -73,10 +92,24 @@
 		</div>
 	</footer>
 	<script>
-		document.getElementById('year').textContent = new Date().getFullYear();
+		const updateCalendarYear = () => {
+			const now = new Date();
+			const scheduleYear = 2027;
+			document.getElementById('year').textContent = now.getFullYear();
+			document.querySelectorAll('[data-calendar-year]').forEach((el) => {
+				el.textContent = scheduleYear;
+			});
+		};
+		updateCalendarYear();
+
+		const toggle = document.querySelector('.nav-toggle');
+		const nav = document.getElementById('siteNav');
+		if (toggle && nav) {
+			toggle.addEventListener('click', () => {
+				const open = nav.classList.toggle('is-open');
+				toggle.setAttribute('aria-expanded', String(open));
+			});
+		}
 	</script>
 </body>
 </html>
-
-
-
